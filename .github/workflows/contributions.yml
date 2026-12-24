@@ -1,0 +1,35 @@
+name: Refresh contribution calendar
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/contributions.yml
+      - scripts/update-calendar.py
+  schedule:
+    - cron: '27 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-contribution-calendar
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - run: python3 scripts/update-calendar.py
+      - name: Commit updated calendar
+        run: |
+          if git diff --quiet -- assets/contributions.svg; then
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'Refresh contribution calendar' -- assets/contributions.svg
+          git push
